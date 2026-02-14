@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secret Message 💌</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;}
+
+body{
+background:linear-gradient(135deg,#667eea,#764ba2);
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+color:white;
+}
+
+.container{
+background:white;
+color:black;
+width:360px;
+padding:25px;
+border-radius:20px;
+text-align:center;
+box-shadow:0 15px 40px rgba(0,0,0,0.3);
+}
+
+input,textarea{
+width:100%;
+padding:10px;
+margin:8px 0;
+border-radius:10px;
+border:1px solid #ddd;
+}
+
+button{
+width:100%;
+padding:10px;
+border:none;
+border-radius:10px;
+background:linear-gradient(45deg,#667eea,#764ba2);
+color:white;
+cursor:pointer;
+margin-top:5px;
+}
+
+button:hover{opacity:0.9;}
+
+.small{font-size:12px;color:gray;margin-top:10px;}
+.reply-box{margin-top:15px;}
+.reply{
+background:#f1f1f1;
+padding:8px;
+border-radius:10px;
+margin-top:5px;
+font-size:14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container" id="app">
+<h2>Buat Pesan 💌</h2>
+<input id="pengirim" placeholder="Nama kamu">
+<input id="tujuan" placeholder="Nama tujuan">
+<textarea id="pesan" placeholder="Tulis pesan kamu..."></textarea>
+<button onclick="buatPesan()">Buat Link</button>
+<div id="hasil"></div>
+<div class="small">kirim pesan ini ke gebetan/pacar/keluarga kalian ❤️</div>
+</div>
+
+<script>
+function genID(){
+return Math.random().toString(36).substring(2,10);
+}
+
+function buatPesan(){
+let pengirim=pengirimEl.value.trim();
+let tujuan=tujuanEl.value.trim();
+let pesan=pesanEl.value.trim();
+
+if(!pengirim||!tujuan||!pesan){
+alert("Lengkapi semua!");
+return;
+}
+
+let id=genID();
+let data={
+pengirim,tujuan,pesan,replies:[]
+};
+
+localStorage.setItem(id,JSON.stringify(data));
+
+let link=`${location.origin}${location.pathname}?id=${id}`;
+
+hasil.innerHTML=`
+<input value="${link}" readonly>
+<button onclick="copy('${link}')">📋 Copy Link</button>
+<button onclick="shareWA('${link}')">📤 Share WhatsApp</button>
+`;
+}
+
+function copy(text){
+navigator.clipboard.writeText(text);
+alert("Link disalin!");
+}
+
+function shareWA(link){
+let msg=encodeURIComponent("Aku punya pesan buat kamu 💌 buka di sini:\n"+link);
+window.open("https://wa.me/?text="+msg,"_blank");
+}
+
+const pengirimEl=document.getElementById("pengirim");
+const tujuanEl=document.getElementById("tujuan");
+const pesanEl=document.getElementById("pesan");
+const hasil=document.getElementById("hasil");
+
+window.onload=function(){
+let params=new URLSearchParams(location.search);
+let id=params.get("id");
+if(!id)return;
+
+let data=JSON.parse(localStorage.getItem(id));
+if(!data){
+document.body.innerHTML="<h2>Pesan tidak ditemukan 😢</h2>";
+return;
+}
+
+document.body.innerHTML=`
+<div class="container">
+<h2>💖 Untuk ${data.tujuan}</h2>
+<p><strong>Dari:</strong> ${data.pengirim}</p>
+<p style="margin:15px 0;">"${data.pesan}"</p>
+
+<div class="reply-box">
+<h4>💬 Balas Pesan</h4>
+<textarea id="replyText" placeholder="Tulis balasan..."></textarea>
+<button onclick="kirimBalasan('${id}')">Kirim Balasan</button>
+</div>
+
+<div id="balasanList"></div>
+</div>
+`;
+
+tampilkanBalasan(id);
+}
+
+function kirimBalasan(id){
+let text=document.getElementById("replyText").value.trim();
+if(!text)return;
+
+let data=JSON.parse(localStorage.getItem(id));
+data.replies.push(text);
+localStorage.setItem(id,JSON.stringify(data));
+
+document.getElementById("replyText").value="";
+tampilkanBalasan(id);
+}
+
+function tampilkanBalasan(id){
+let data=JSON.parse(localStorage.getItem(id));
+let list=document.getElementById("balasanList");
+if(!list)return;
+
+list.innerHTML="<h4 style='margin-top:10px;'>📨 Balasan</h4>";
+data.replies.forEach(r=>{
+list.innerHTML+=`<div class="reply">${r}</div>`;
+});
+}
+</script>
+
+</body>
+</html>
